@@ -1,9 +1,11 @@
+import Emitente, { erroFiscal } from './Emitente';
 import React, { useState } from "react";
 import NfseService from "../services/NfseService";
 import "./EmissaoNfse.css";
 
 const EmissaoNfse = () => {
-  const [formData, setFormData] = useState({
+  const [emitente, setEmitente] = useState(null);
+    const [formData, setFormData] = useState({
     cnpjTomador: "",
     razaoSocialTomador: "",
     cepTomador: "",
@@ -37,6 +39,7 @@ const EmissaoNfse = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!emitente?.habilitada || loading) return;
     setLoading(true);
     setResultado(null);
     setConsulta(null);
@@ -46,7 +49,7 @@ const EmissaoNfse = () => {
         ...formData,
         valorServico: parseFloat(formData.valorServico),
       };
-      const response = await NfseService.emitirNota(1, data);
+      const response = await NfseService.emitirNota(emitente, data);
       setResultado(response);
 
       if (response.referencia) {
@@ -62,7 +65,7 @@ const EmissaoNfse = () => {
         }, 5000);
       }
     } catch (error) {
-      alert("Erro ao emitir nota. Verifique se o backend está rodando.");
+      alert(erroFiscal(error));
     } finally {
       setLoading(false);
     }
@@ -87,6 +90,8 @@ const EmissaoNfse = () => {
   return (
     <div className="emissao-container">
       <h1>📄 Emissão de NFSe</h1>
+
+      <Emitente dados={emitente} atualizar={setEmitente} />
 
       <div className="form-section">
         <h2>Dados do Tomador</h2>
@@ -216,7 +221,7 @@ const EmissaoNfse = () => {
             </div>
           </div>
 
-          <button type="submit" disabled={loading}>
+          <button type="submit" disabled={loading || !emitente?.habilitada}>
             {loading ? "Emitindo..." : "💰 Emitir Nota Fiscal"}
           </button>
         </form>

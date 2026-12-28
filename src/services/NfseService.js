@@ -1,25 +1,19 @@
-import api from "../api";
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: 'https://nfse-container.neemindev.com/api/nfse',
+  withCredentials: true
+});
 
 const NfseService = {
-  emitirNota: async (empresaId, dadosNota) => {
-    try {
-      const response = await api.post(`/nfse/emitir/${empresaId}`, dadosNota);
-      return response.data;
-    } catch (error) {
-      console.error("Erro ao emitir nota:", error);
-      throw error;
-    }
-  },
-
-  consultarNota: async (referencia) => {
-    try {
-      const response = await api.get(`/nfse/consultar/${referencia}`);
-      return response.data;
-    } catch (error) {
-      console.error("Erro ao consultar nota:", error);
-      throw error;
-    }
-  },
+  emitente: async () => (await api.get('/emitente')).data,
+  configurar: async (empresaId, dados) => (await api.post('/configuracao', dados, {
+    headers: { 'X-Empresa-Id': String(empresaId) }
+  })).data,
+  emitirNota: async (emitente, nota) => (await api.post('/emitir/' + emitente.empresaId, nota, {
+    headers: { 'X-Emitente': emitente.cnpj }
+  })).data,
+  consultarNota: async ref => (await api.get('/consultar/' + encodeURIComponent(ref))).data
 };
 
 export default NfseService;
